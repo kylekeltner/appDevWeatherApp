@@ -9,7 +9,7 @@ Use a Windows 11 x64 PC with Git installed.
 1. Run the [Node.js 24.22.3 Windows installer](https://nodejs.org/dist/v24.22.3/node-v24.22.3-x64.msi).
 2. Run the [MongoDB Community 8.0.20 Windows installer](https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.0.20-signed.msi). Select **Install MongoD as a Service** so MongoDB starts automatically. [MongoDB Windows setup guide](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-windows/)
 
-After installing, open a new PowerShell terminal. Clone the repository, install its dependencies, create the demo account, and start the backend on port `3010`.
+After installing, open a new PowerShell terminal. Clone the repository, run `npm.cmd ci` to install dependencies into a local `node_modules` folder, create the demo account, and start the backend on port `3010`.
 
 ```powershell
 git clone https://github.com/kylekeltner/appDevWeatherApp.git
@@ -26,6 +26,8 @@ npm.cmd run dev:frontend
 ```
 
 Open [myWeather](http://127.0.0.1:3000) and sign in as **Jordan Parker** with `jordan@example.com` and `Weather!2026`. Live weather requires internet access.
+
+The backend uses `mongodb://127.0.0.1:27017` and the `myweather` database by default. For a custom MongoDB setup, create `backend/.env` and set `MONGODB_URI` and `MONGODB_DB` as needed.
 
 ## API and data
 
@@ -50,11 +52,9 @@ Zippopotam.us resolves ZIP codes to coordinates, and Open-Meteo supplies current
 
 Import [myWeather.fig](design/figma/myWeather.fig) from the Figma file browser. The file contains separate, editable desktop frames for sign-in and current weather. The conditions shown in the design are sample values. [Figma’s import guide](https://help.figma.com/hc/en-us/articles/360041003114-Import-files-to-the-file-browser)
 
-The [Figma plugin source](design/figma/code.js) can regenerate both frames in a new Figma Design file. In Figma Desktop, choose **Plugins → Development → Import plugin from manifest**, select [manifest.json](design/figma/manifest.json), then run **myWeather Screens**. If Figma requires an ID registered to your account, create a development plugin and replace its `code.js` with the project’s copy. [Figma’s development plugin guide](https://developers.figma.com/docs/plugins/plugin-quickstart-guide/)
-
 ## Project layout
 
 - `frontend/` contains React pages and components, the fetch client, and CSS.
 - `backend/` contains the Node server, REST routes, MongoDB access, password hashing, and weather provider integrations.
 - `shared/` contains the email, password, and ZIP validation rules used by both apps.
-- `design/figma/` contains the source for the two editable Figma screens.
+- `design/figma/` contains the editable Figma file for the classroom demo.
