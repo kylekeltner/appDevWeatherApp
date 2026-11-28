@@ -1,0 +1,6 @@
+# Local dependencies, build output, credentials, and database files.
+node_modules/
+dist/
+.env
+.local/
+*.log
