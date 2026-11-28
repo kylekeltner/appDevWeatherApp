@@ -29,17 +29,18 @@ export default function LoginPage({ onSignIn }) {
     if (!isPassword(password)) validationErrors.password = passwordRequirements;
     setErrors(validationErrors);
 
-    if (validationErrors.email || validationErrors.password) {
+    if (validationErrors.email || !password) {
       const invalidInput = validationErrors.email ? emailInput : passwordInput;
       invalidInput.current.focus();
       return;
     }
 
+    // Let the API reject any supplied password while keeping the format feedback visible.
     setSubmitting(true);
     try {
       await onSignIn(normalizeEmail(email), password);
     } catch (error) {
-      setErrors({ form: error.message });
+      setErrors({ ...validationErrors, form: error.message });
     } finally {
       setSubmitting(false);
     }
