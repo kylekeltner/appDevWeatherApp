@@ -1,75 +1,76 @@
-// Loads current conditions for a default ZIP and lets the user request another one.
-import { useEffect, useRef, useState } from 'react';
+// Shows current weather for a ZIP code (Chicago first), with a °F/°C switch the browser remembers.
+import { useEffect, useState } from 'react';
 import { isZipCode } from '../../../shared/validation.js';
 import { fetchCurrentWeather } from '../api.js';
+import FormField from '../components/FormField.jsx';
 import WeatherConditions from '../components/WeatherConditions.jsx';
 
-const defaultZip = '60601';
-
 export default function WeatherPage() {
-  const [draftZip, setDraftZip] = useState(defaultZip);
-  const [request, setRequest] = useState({ zip: defaultZip });
-  const [result, setResult] = useState(null);
+  const [zip, setZip] = useState('60601');
   const [zipError, setZipError] = useState('');
-  const heading = useRef(null);
-  const zipInput = useRef(null);
-  const current = result?.request === request ? result : null;
+  const [weather, setWeather] = useState(null);
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [unit, setUnit] = useState(localStorage.getItem('temperatureUnit') || 'F');
 
-  useEffect(() => { heading.current.focus(); }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadWeather() {
-      try {
-        const weather = await fetchCurrentWeather(request.zip, controller.signal);
-        if (!controller.signal.aborted) setResult({ request, weather });
-      } catch (error) {
-        if (!controller.signal.aborted) setResult({ request, message: error.message });
-      }
+  async function loadWeather(zipCode) {
+    setLoading(true);
+    setWeather(null);
+    setMessage('');
+    try {
+      setWeather(await fetchCurrentWeather(zipCode));
+    } catch (error) {
+      setMessage(error.message);
     }
+    setLoading(false);
+  }
 
-    void loadWeather();
-    // An earlier ZIP lookup must not overwrite a later selection.
-    return () => controller.abort();
-  }, [request]);
+  // Load the default ZIP once when the page opens.
+  useEffect(() => {
+    loadWeather('60601');
+  }, []);
 
   function handleSubmit(event) {
     event.preventDefault();
-    const zip = draftZip.trim();
-    if (!isZipCode(zip)) {
+    if (!isZipCode(zip.trim())) {
       setZipError('Enter a 5-digit U.S. ZIP code.');
-      zipInput.current.focus();
       return;
     }
     setZipError('');
-    setDraftZip(zip);
-    setRequest({ zip });
+    loadWeather(zip.trim());
   }
 
-  function updateZip(event) {
-    setDraftZip(event.target.value);
-    setZipError('');
+  function changeUnit(event) {
+    setUnit(event.target.value);
+    localStorage.setItem('temperatureUnit', event.target.value);
   }
 
   return (
-    <main className="weather-layout" aria-labelledby="weather-heading">
-      <title>Current weather | myWeather</title>
-      <h1 id="weather-heading" ref={heading} tabIndex={-1}>Current weather</h1>
-      <form className="zip-form form-field" onSubmit={handleSubmit} noValidate>
-        <label htmlFor="zip">U.S. ZIP code</label>
-        <div className="zip-controls">
-          <input id="zip" name="zip" type="text" inputMode="numeric" autoComplete="postal-code" required
-            ref={zipInput} value={draftZip} onChange={updateZip} aria-invalid={Boolean(zipError)}
-            aria-describedby={zipError ? 'zip-error' : undefined} />
+    <main className="weather-layout">
+      <title>Current weather | WeatherBuddy</title>
+      <div className="weather-controls">
+        <h1>Current weather</h1>
+        <form className="zip-form panel" onSubmit={handleSubmit} noValidate>
+          <FormField id="zip" label="U.S. ZIP code" inputMode="numeric" autoComplete="postal-code"
+            value={zip} onChange={(event) => setZip(event.target.value)} error={zipError} />
           <button className="primary-button" type="submit">Get weather</button>
-        </div>
-        {zipError && <p id="zip-error" className="field-error" role="alert">{zipError}</p>}
-      </form>
-      <div className="weather-result">
-        {!current && <p className="weather-status" role="status">Loading weather for {request.zip}…</p>}
-        {current?.message && <p className="form-error" role="alert">{current.message}</p>}
-        {current?.weather && <WeatherConditions weather={current.weather} />}
+        </form>
+        <fieldset className="unit-toggle panel">
+          <legend>Temperature unit</legend>
+          <div className="unit-options">
+            {['F', 'C'].map((option) => (
+              <label key={option}>
+                <input type="radio" name="unit" value={option} checked={unit === option} onChange={changeUnit} />
+                °{option}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+      <div>
+        {loading && <p className="weather-status" role="status">Loading weather…</p>}
+        {message && <p className="form-error" role="alert">{message}</p>}
+        {weather && <WeatherConditions weather={weather} unit={unit} />}
       </div>
     </main>
   );

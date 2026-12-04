@@ -1,5 +1,5 @@
 {
-  "name": "myweather-frontend",
+  "name": "weatherbuddy-frontend",
   "private": true,
   "type": "module",
   "scripts": {

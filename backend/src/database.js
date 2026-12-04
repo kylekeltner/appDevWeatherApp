@@ -1,18 +1,11 @@
-// Opens the MongoDB users collection and enforces unique email addresses.
+// Connects to MongoDB and returns the users collection.
 import { MongoClient } from 'mongodb';
 
 export async function connectDatabase() {
-  const uri = process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017';
-  const name = process.env.MONGODB_DB ?? 'myweather';
-  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
-
-  try {
-    await client.connect();
-    const users = client.db(name).collection('users');
-    await users.createIndex({ email: 1 }, { unique: true });
-    return { client, users };
-  } catch (error) {
-    await client.close();
-    throw error;
-  }
+  const client = new MongoClient(process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017',
+    { serverSelectionTimeoutMS: 5000 });
+  await client.connect();
+  const users = client.db(process.env.MONGODB_DB ?? 'weatherbuddy').collection('users');
+  await users.createIndex({ email: 1 }, { unique: true }); // no two accounts can share an email
+  return { client, users };
 }

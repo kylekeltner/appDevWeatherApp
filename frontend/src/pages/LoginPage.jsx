@@ -1,78 +1,51 @@
-// Keeps validation and failed sign-ins on the form until credentials are accepted.
-import { useRef, useState } from 'react';
-import { isEmail, isPassword, normalizeEmail, passwordRequirements } from '../../../shared/validation.js';
+// The sign-in form. Wrong credentials keep the user here with an error message.
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { isEmail } from '../../../shared/validation.js';
+import FormField from '../components/FormField.jsx';
 
 export default function LoginPage({ onSignIn }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const emailInput = useRef(null);
-  const passwordInput = useRef(null);
-
-  function updateEmail(event) {
-    setEmail(event.target.value);
-    setErrors((previous) => ({ ...previous, email: '', form: '' }));
-  }
-
-  function updatePassword(event) {
-    setPassword(event.target.value);
-    setErrors((previous) => ({ ...previous, password: '', form: '' }));
-  }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (submitting) return;
+    const newErrors = {};
+    if (!isEmail(email)) newErrors.email = 'Enter a valid email address.';
+    if (!password) newErrors.password = 'Enter your password.';
+    setErrors(newErrors);
+    if (newErrors.email || newErrors.password) return;
 
-    const validationErrors = {};
-    if (!isEmail(email)) validationErrors.email = 'Enter a valid email address.';
-    if (!isPassword(password)) validationErrors.password = passwordRequirements;
-    setErrors(validationErrors);
-
-    if (validationErrors.email || !password) {
-      const invalidInput = validationErrors.email ? emailInput : passwordInput;
-      invalidInput.current.focus();
-      return;
-    }
-
-    // Let the API reject any supplied password while keeping the format feedback visible.
+    // Password rules are only checked when registering. Here, any wrong
+    // password gets the API's "incorrect" message.
     setSubmitting(true);
     try {
-      await onSignIn(normalizeEmail(email), password);
+      await onSignIn(email, password);
     } catch (error) {
-      setErrors({ ...validationErrors, form: error.message });
-    } finally {
+      setErrors({ form: error.message });
       setSubmitting(false);
     }
   }
 
   return (
-    <main className="login-layout" aria-labelledby="login-heading">
-      <title>Sign in | myWeather</title>
-      <section className="login-card">
-        <h1 id="login-heading">Sign in</h1>
-        <p className="login-description">Look up current weather by U.S. ZIP code.</p>
-        <form className="login-form" onSubmit={handleSubmit} noValidate>
-          <div className="form-field">
-            <label htmlFor="email">Email address</label>
-            <input id="email" name="email" type="email" autoComplete="username" required
-              readOnly={submitting} ref={emailInput} value={email} onChange={updateEmail}
-              aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined} />
-            {errors.email && <p id="email-error" className="field-error" role="alert">{errors.email}</p>}
-          </div>
-          <div className="form-field">
-            <label htmlFor="password">Password</label>
-            <input id="password" name="password" type="password" autoComplete="current-password" required
-              readOnly={submitting} ref={passwordInput} value={password} onChange={updatePassword}
-              aria-invalid={Boolean(errors.password)} aria-describedby="password-rules" />
-            <p id="password-rules" className={errors.password ? 'field-error' : 'field-hint'}
-              role={errors.password ? 'alert' : undefined}>{passwordRequirements}</p>
-          </div>
+    <main className="auth-layout">
+      <title>Sign in | WeatherBuddy</title>
+      <section className="auth-card panel">
+        <h1>Sign in</h1>
+        <p className="auth-description">Look up current weather by U.S. ZIP code.</p>
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          <FormField id="email" label="Email address" type="email" autoComplete="username"
+            value={email} onChange={(event) => setEmail(event.target.value)} error={errors.email} />
+          <FormField id="password" label="Password" type="password" autoComplete="current-password"
+            value={password} onChange={(event) => setPassword(event.target.value)} error={errors.password} />
           {errors.form && <p className="form-error" role="alert">{errors.form}</p>}
           <button className="primary-button" type="submit" disabled={submitting}>
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <p className="auth-switch">New to WeatherBuddy? <Link to="/register">Create an account</Link></p>
       </section>
     </main>
   );

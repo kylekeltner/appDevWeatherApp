@@ -1,0 +1,117 @@
+{
+  "info": {
+    "name": "WeatherBuddy API",
+    "description": "Run with the Node API and seeded MongoDB database started. Weather requests use the live providers configured in the API. Each run registers one new example.com account with a timestamped email.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3010" },
+    { "key": "demoEmail", "value": "jordan@example.com" },
+    { "key": "demoPassword", "value": "Weather!2026" }
+  ],
+  "item": [
+    {
+      "name": "Sign in successfully",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Successful authentication returns 201', () => pm.response.to.have.status(201));",
+        "pm.test('Response includes the user profile without credentials', () => {",
+        "  const user = pm.response.json().user;",
+        "  pm.expect(user).to.have.all.keys('email', 'firstName', 'lastName');",
+        "});"
+      ] } }]
+    },
+    {
+      "name": "Reject an incorrect password",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"Incorrect!2026\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Incorrect credentials return 401', () => pm.response.to.have.status(401));"
+      ] } }]
+    },
+    {
+      "name": "Reject a wrong password that does not meet the password rules",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"short\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Any wrong password returns 401', () => pm.response.to.have.status(401));",
+        "pm.test('The message is the standard incorrect-credentials message', () => {",
+        "  pm.expect(pm.response.json().message).to.equal('Email address or password is incorrect.');",
+        "});"
+      ] } }]
+    },
+    {
+      "name": "Register a new account",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/users",
+        "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Riley\",\n  \"lastName\": \"Morgan\",\n  \"email\": \"riley.{{$timestamp}}@example.com\",\n  \"password\": \"Sunny#Day9\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Registration returns 201', () => pm.response.to.have.status(201));",
+        "pm.test('Response includes the new user profile without credentials', () => {",
+        "  const user = pm.response.json().user;",
+        "  pm.expect(user).to.have.all.keys('email', 'firstName', 'lastName');",
+        "  pm.expect(user.firstName).to.equal('Riley');",
+        "});"
+      ] } }]
+    },
+    {
+      "name": "Reject registering an existing email",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/users",
+        "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Jordan\",\n  \"lastName\": \"Parker\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Duplicate email returns 409', () => pm.response.to.have.status(409));"
+      ] } }]
+    },
+    {
+      "name": "Reject a registration with a weak password",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/users",
+        "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Weak\",\n  \"lastName\": \"Password\",\n  \"email\": \"weak.{{$timestamp}}@example.com\",\n  \"password\": \"weakpass\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Weak password returns 400', () => pm.response.to.have.status(400));"
+      ] } }]
+    },
+    {
+      "name": "Get current weather for Chicago",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/curweather?zip=60601" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Current weather returns 200', () => pm.response.to.have.status(200));",
+        "pm.test('Weather is a JSON object for the requested ZIP', () => {",
+        "  const weather = pm.response.json();",
+        "  pm.expect(weather.zip).to.equal('60601');",
+        "  pm.expect(weather.temperatureF).to.be.a('number');",
+        "});"
+      ] } }]
+    },
+    {
+      "name": "Reject an invalid ZIP code",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/curweather?zip=abcde" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Invalid ZIP returns 400', () => pm.response.to.have.status(400));"
+      ] } }]
+    }
+  ]
+}

@@ -1,28 +1,29 @@
-// Sends JSON credentials and retrieves current weather through the local API proxy.
-async function requestJson(path, options, fallback) {
+// Functions for calling the WeatherBuddy API. Each one throws an Error with a message to show the user.
+async function request(url, options, fallbackMessage) {
   let response;
-  let data;
   try {
-    response = await fetch(path, options);
-    data = await response.json();
-  } catch (error) {
-    if (error.name === 'AbortError') throw error;
-    throw new Error(fallback);
+    response = await fetch(url, options);
+  } catch {
+    throw new Error(fallbackMessage); // the server could not be reached
   }
-  if (!response.ok) throw new Error(data?.message || fallback);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) throw new Error(data?.message || fallbackMessage);
   return data;
 }
 
-export function signIn(email, password) {
-  return requestJson('/api/auth', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  }, 'Sign-in is temporarily unavailable. Please try again.');
+function postJson(url, body, fallbackMessage) {
+  const options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  return request(url, options, fallbackMessage);
 }
 
-export function fetchCurrentWeather(zip, signal) {
-  const query = new URLSearchParams({ zip });
-  return requestJson(`/api/curweather?${query}`, { signal },
-    'Current weather is temporarily unavailable. Please try again.');
+export function signIn(email, password) {
+  return postJson('/api/auth', { email, password }, 'Sign-in is temporarily unavailable. Please try again.');
+}
+
+export function register(details) {
+  return postJson('/api/users', details, 'Registration is temporarily unavailable. Please try again.');
+}
+
+export function fetchCurrentWeather(zip) {
+  return request(`/api/curweather?zip=${zip}`, {}, 'Current weather is temporarily unavailable. Please try again.');
 }

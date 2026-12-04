@@ -1,23 +1,19 @@
-// Stores salted scrypt hashes and compares derived keys in constant time.
+// Hashes passwords with a random salt so the database never stores the real password.
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
-const deriveKey = promisify(scrypt);
+const scryptAsync = promisify(scrypt);
 const options = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
-const keyLength = 64;
 
+// Stored as "salt:hash", both in hex.
 export async function hashPassword(password) {
   const salt = randomBytes(16);
-  const key = await deriveKey(password, salt, keyLength, options);
-  return `${salt.toString('hex')}:${key.toString('hex')}`;
+  const hash = await scryptAsync(password, salt, 64, options);
+  return `${salt.toString('hex')}:${hash.toString('hex')}`;
 }
 
 export async function verifyPassword(password, storedHash) {
-  if (typeof storedHash !== 'string' || !/^[0-9a-f]{32}:[0-9a-f]{128}$/u.test(storedHash)) {
-    return false;
-  }
-
   const [salt, hash] = storedHash.split(':');
-  const actual = await deriveKey(password, Buffer.from(salt, 'hex'), keyLength, options);
-  return timingSafeEqual(actual, Buffer.from(hash, 'hex'));
+  const attempt = await scryptAsync(password, Buffer.from(salt, 'hex'), 64, options);
+  return timingSafeEqual(attempt, Buffer.from(hash, 'hex'));
 }

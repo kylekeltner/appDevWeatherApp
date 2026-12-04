@@ -1,5 +1,5 @@
-// Resolves U.S. ZIP codes and requests current conditions in Fahrenheit and mph.
-const conditionsByCode = {
+// Finds a ZIP code's location (Zippopotam.us), then its current weather (Open-Meteo).
+const conditions = {
   0: 'Clear', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
   45: 'Fog', 48: 'Freezing fog',
   51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle',
@@ -11,53 +11,42 @@ const conditionsByCode = {
   95: 'Thunderstorm', 96: 'Thunderstorm with hail', 99: 'Thunderstorm with heavy hail',
 };
 
-export class WeatherError extends Error {}
-
-async function fetchData(url, fetchImpl, notFoundMessage) {
+// Returns the parsed JSON, or null if the service says "not found".
+async function getJson(url, fetchImpl) {
   const response = await fetchImpl(url, { signal: AbortSignal.timeout(6000) });
-  if (response.status === 404 && notFoundMessage) throw new WeatherError(notFoundMessage);
-  if (!response.ok) throw new Error(`Weather provider returned HTTP ${response.status}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Weather service returned HTTP ${response.status}`);
   return response.json();
 }
 
+// Returns null for an unknown ZIP code. Tests pass in a fake fetch.
 export async function getCurrentWeather(zip, fetchImpl = fetch) {
-  const location = await fetchData(`https://api.zippopotam.us/us/${zip}`, fetchImpl,
-    'No U.S. location was found for that ZIP code.');
-  const place = location.places?.[0];
-  const latitude = Number.parseFloat(place?.latitude);
-  const longitude = Number.parseFloat(place?.longitude);
-  if (!place?.['place name'] || !place?.['state abbreviation'] ||
-      !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-    throw new Error('ZIP lookup returned incomplete location data');
-  }
+  const location = await getJson(`https://api.zippopotam.us/us/${zip}`, fetchImpl);
+  if (!location) return null;
+  const place = location.places[0];
 
-  const fields = [
-    'temperature_2m', 'apparent_temperature', 'relative_humidity_2m',
-    'weather_code', 'wind_speed_10m', 'wind_direction_10m',
-  ];
   const query = new URLSearchParams({
-    latitude, longitude, current: fields.join(','),
-    temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', timezone: 'auto',
+    latitude: place.latitude,
+    longitude: place.longitude,
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m',
+    temperature_unit: 'fahrenheit',
+    wind_speed_unit: 'mph',
+    timezone: 'auto',
   });
-  const data = await fetchData(`https://api.open-meteo.com/v1/forecast?${query}`, fetchImpl);
-  const current = data.current;
-  if (!current || !fields.every((field) => Number.isFinite(current[field])) ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u.test(current.time) ||
-      !Number.isFinite(Date.parse(`${current.time}Z`))) {
-    throw new Error('Weather provider returned incomplete current conditions');
-  }
+  const data = await getJson(`https://api.open-meteo.com/v1/forecast?${query}`, fetchImpl);
+  const now = data.current;
 
   return {
     zip,
     city: place['place name'],
     state: place['state abbreviation'],
-    asOfLocal: current.time,
+    asOfLocal: now.time,
     timeZone: data.timezone_abbreviation,
-    condition: conditionsByCode[current.weather_code] ?? 'Unknown conditions',
-    temperatureF: current.temperature_2m,
-    feelsLikeF: current.apparent_temperature,
-    humidityPercent: current.relative_humidity_2m,
-    windMph: current.wind_speed_10m,
-    windDegrees: current.wind_direction_10m,
+    condition: conditions[now.weather_code] ?? 'Unknown conditions',
+    temperatureF: now.temperature_2m,
+    feelsLikeF: now.apparent_temperature,
+    humidityPercent: now.relative_humidity_2m,
+    windMph: now.wind_speed_10m,
+    windDegrees: now.wind_direction_10m,
   };
 }

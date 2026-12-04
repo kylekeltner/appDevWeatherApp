@@ -1,32 +1,26 @@
-// Adds one repeatable classroom demo account to the configured MongoDB database.
-import { isPassword, passwordRequirements } from '../../shared/validation.js';
+// Creates the demo account (Jordan Parker) if it isn't in the database yet.
 import { connectDatabase } from '../src/database.js';
 import { hashPassword } from '../src/passwords.js';
 
 const email = 'jordan@example.com';
-const password = process.env.DEMO_PASSWORD ?? 'Weather!2026';
-let client;
 
 try {
-  if (!isPassword(password)) throw new Error(passwordRequirements);
-  const database = await connectDatabase();
-  client = database.client;
-  const result = await database.users.updateOne({ email }, {
-    $setOnInsert: {
+  const { client, users } = await connectDatabase();
+  if (await users.findOne({ email })) {
+    console.log(`Demo account ${email} already exists.`);
+  } else {
+    await users.insertOne({
       email,
-      passwordHash: await hashPassword(password),
+      passwordHash: await hashPassword('Weather!2026'),
       firstName: 'Jordan',
       lastName: 'Parker',
       lastLoginAt: null,
       createdAt: new Date(),
-    },
-  }, { upsert: true });
-
-  console.log(result.upsertedCount ? `Created the demo account ${email}.` : `Demo account ${email} already exists.`);
+    });
+    console.log(`Created the demo account ${email}.`);
+  }
+  await client.close();
 } catch (error) {
-  const message = error.message === passwordRequirements ? error.message : `Check your MongoDB settings (${error.name}).`;
-  console.error(`Could not seed the database. ${message}`);
-  process.exitCode = 1;
-} finally {
-  await client?.close();
+  console.error(`Could not seed the database: ${error.message}. Is MongoDB running?`);
+  process.exit(1);
 }

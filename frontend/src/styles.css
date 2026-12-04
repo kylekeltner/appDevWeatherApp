@@ -1,154 +1,278 @@
-/* Shared typography, form states, and responsive page layouts. */
+/* WeatherBuddy "twilight sunset" theme: a dusk sky, sunny buttons, and frosted-glass panels. */
 :root {
-  font-family: Inter, system-ui, sans-serif;
-  color: #13263e;
-  background: #eef4fb;
-  color-scheme: light;
-  --muted: #475c74;
-  --blue: #1f56a8;
-  --blue-hover: #164689;
-  --border: #74879e;
-  --error: #942229;
-  --white: #fff;
+  font-family: "Nunito", "Segoe UI Rounded", "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background: #140f26;
+  color-scheme: dark;
+  --text: #fdf3e7;
+  --muted: #cfc1e3;
+  --sun: #ffb84d;
+  --coral: #ff7e5f;
+  --dark-ink: #2a1408;
+  --card-ink: #4a1f2e;
+  --border: #9d8cbc;
+  --error: #ffa89c;
+  --glass-edge: rgb(255 214 160 / 22%);
+  --input-fill: rgb(10 6 24 / 45%);
+  --sun-gradient: linear-gradient(135deg, #ffd27a, var(--sun) 50%, #ff9a5a);
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
 h1, h2, p, dl, dd { margin: 0; }
 button, input { font: inherit; }
-a { color: var(--blue); text-underline-offset: .18em; }
+a { color: var(--sun); text-underline-offset: .18em; }
+:is(a, button, input):focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
 
-:is(a, button, input):focus-visible {
-  outline: 3px solid #3274c7;
-  outline-offset: 3px;
+/* The sky: a few stars, a warm glow along the bottom, and a dusk gradient. */
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(2px 2px at 12% 18%, #fffd 50%, transparent 51%),
+    radial-gradient(2px 2px at 28% 9%, #fffd 50%, transparent 51%),
+    radial-gradient(2px 2px at 47% 22%, #fffc 50%, transparent 51%),
+    radial-gradient(2px 2px at 66% 12%, #fffd 50%, transparent 51%),
+    radial-gradient(2px 2px at 83% 26%, #fffc 50%, transparent 51%),
+    radial-gradient(2px 2px at 92% 6%, #fffd 50%, transparent 51%),
+    radial-gradient(2px 2px at 6% 38%, #fffc 50%, transparent 51%),
+    radial-gradient(ellipse 120% 45% at 50% 105%, rgb(255 126 95 / 45%), transparent 70%),
+    linear-gradient(180deg, #140f26 0%, #2a1a45 50%, #4d2350 85%, #6b2c4c 100%);
+  background-attachment: fixed;
 }
 
+/* Frosted-glass panels: sign-in and registration cards, the ZIP form, and the unit switch. */
+.panel {
+  background: rgb(42 30 70 / 72%);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-edge);
+  border-radius: 1.5rem;
+}
+
+/* Header */
 .site-header {
-  background: var(--white);
-  border-bottom: 1px solid #d8e2ee;
+  background: rgb(20 15 38 / 55%);
+  border-bottom: 1px solid var(--glass-edge);
 }
 
 .header-content {
-  width: min(100% - 2.5rem, 56rem);
-  min-height: 4.5rem;
-  margin-inline: auto;
+  width: min(100% - 2.5rem, 64rem);
+  min-height: 4.75rem;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
 
-.wordmark { font-size: 1.375rem; font-weight: 750; letter-spacing: -.035em; }
-.account { display: flex; align-items: center; gap: 1rem; min-width: 0; }
-.account-name { color: var(--muted); overflow-wrap: anywhere; }
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, #ffd98a, var(--sun) 45%, var(--coral));
+  -webkit-background-clip: text; /* Safari needs the prefixed version */
+  background-clip: text;
+  color: transparent;
+}
+
+/* A small glowing sun before the name. */
+.wordmark::before {
+  content: "";
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff1c7, var(--sun) 55%, var(--coral));
+  box-shadow: 0 0 14px 3px rgb(255 184 77 / 55%);
+}
+
+.account { display: flex; align-items: center; gap: 1rem; }
+.account-name { color: var(--muted); }
 
 .text-button {
-  border: 0;
-  background: transparent;
-  color: var(--blue);
-  font-weight: 650;
-  cursor: pointer;
   min-height: 2.75rem;
-  padding: .4rem 0 .4rem .25rem;
+  padding: .4rem 1.1rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 6%);
+  color: var(--sun);
+  font-weight: 700;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.text-button:hover { text-decoration: underline; text-underline-offset: .18em; }
+.text-button:hover { background: rgb(255 184 77 / 14%); }
 
-.login-layout { padding: clamp(2.75rem, 9vw, 5.375rem) 1.25rem 3rem; }
-
-.login-card {
-  max-width: 27.5rem;
-  margin-inline: auto;
-  padding: clamp(1.375rem, 6vw, 2rem);
-  background: var(--white);
-  border: 1px solid #d8e2ee;
-  border-radius: 1.125rem;
-  box-shadow: 0 12px 36px rgb(19 38 62 / 7%);
-}
-
-.login-card h1 { font-size: 2rem; letter-spacing: -.035em; }
-.login-description { margin-top: .5rem; color: var(--muted); line-height: 1.5; }
-.login-form { display: grid; gap: 1.125rem; margin-top: 1.75rem; }
-.form-field { display: grid; gap: .4rem; }
-.form-field label { font-weight: 650; }
+/* Form fields and buttons */
+.form-field { display: grid; gap: .45rem; }
+.form-field label { font-weight: 700; }
 
 .form-field input {
   width: 100%;
-  min-width: 0;
-  min-height: 2.875rem;
-  border: 1px solid var(--border);
-  border-radius: .5rem;
-  background: var(--white);
-  color: inherit;
-  padding: .625rem .75rem;
+  min-height: 3rem;
+  padding: .625rem 1.15rem;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--input-fill);
+  color: var(--text);
 }
 
 .form-field input[aria-invalid='true'] { border-color: var(--error); }
-.field-hint, .field-error { font-size: .875rem; line-height: 1.5; }
+.field-hint, .field-error { padding: 0 .5rem; font-size: .875rem; line-height: 1.5; }
 .field-hint { color: var(--muted); }
 .field-error { color: var(--error); }
 
 .form-error {
-  padding: .75rem 1rem;
-  background: #fff1f1;
-  border: 1px solid #f3c7c7;
-  border-radius: .5rem;
+  padding: .8rem 1.1rem;
+  border: 1px solid rgb(255 168 156 / 50%);
+  border-left: 4px solid var(--error);
+  border-radius: .75rem;
+  background: rgb(255 110 90 / 14%);
   color: var(--error);
   line-height: 1.5;
 }
 
 .primary-button {
-  background: var(--blue);
-  color: var(--white);
-  border: 1px solid transparent;
-  border-radius: .5rem;
-  padding: .625rem 1rem;
-  min-height: 2.875rem;
-  font-weight: 650;
+  min-height: 3rem;
+  padding: .625rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sun-gradient);
+  color: var(--dark-ink);
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgb(255 140 70 / 35%);
+}
+
+.primary-button:hover { filter: brightness(1.08); }
+.primary-button:disabled { opacity: .7; cursor: wait; }
+
+/* Sign-in and registration pages */
+.auth-layout { padding: clamp(2.75rem, 9vw, 5.5rem) 1.25rem 3rem; }
+
+.auth-card {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 6vw, 2.25rem);
+  border-radius: 1.75rem;
+  /* A rising sun glows in the top-right corner. */
+  background:
+    radial-gradient(circle at 92% 0%, rgb(255 184 77 / 50%), rgb(255 126 95 / 16%) 4.5rem, transparent 7.5rem),
+    rgb(42 30 70 / 72%);
+  box-shadow: 0 24px 60px rgb(5 2 15 / 55%);
+}
+
+.auth-card h1 { font-size: 2.25rem; font-weight: 800; }
+.auth-description { margin-top: .5rem; color: var(--muted); line-height: 1.5; }
+.auth-form { display: grid; gap: 1.2rem; margin-top: 1.85rem; }
+.name-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.auth-switch { margin-top: 1.5rem; text-align: center; color: var(--muted); line-height: 1.5; }
+.auth-switch a { font-weight: 700; }
+
+/* Weather page: controls on the left, the weather card on the right. */
+.weather-layout {
+  width: min(100% - 2.5rem, 64rem);
+  margin: 0 auto;
+  padding: 3.25rem 0;
+  display: grid;
+  grid-template-columns: 20rem 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+
+.weather-controls { display: grid; gap: 1rem; }
+.weather-controls h1 { margin-bottom: .5rem; font-size: clamp(2.1rem, 5vw, 2.75rem); font-weight: 800; line-height: 1.1; }
+.zip-form { display: grid; gap: .75rem; padding: 1.35rem; }
+
+/* °F / °C switch: radio buttons styled as a two-part pill. */
+.unit-toggle { margin: 0; padding: 1.1rem 1.35rem 1.35rem; }
+.unit-toggle legend { float: left; width: 100%; padding: 0; margin-bottom: .6rem; font-weight: 700; }
+
+.unit-options {
+  clear: both;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .25rem;
+  padding: .3rem;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--input-fill);
+}
+
+.unit-options label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 800;
   cursor: pointer;
 }
 
-.primary-button:hover:not(:disabled) { background: var(--blue-hover); }
-.primary-button:disabled { opacity: .75; cursor: wait; }
+.unit-options input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.unit-options label:has(input:checked) { background: var(--sun-gradient); color: var(--dark-ink); }
+.unit-options label:has(input:focus-visible) { outline: 3px solid #ffd98a; outline-offset: 2px; }
 
-.weather-layout { width: min(100% - 2.5rem, 56rem); margin-inline: auto; padding-block: 3rem; }
-.weather-layout h1 { font-size: clamp(2rem, 5vw, 2.625rem); line-height: 1.12; letter-spacing: -.045em; }
-.zip-form { margin-top: 1.75rem; max-width: 24rem; }
-.zip-controls { display: grid; grid-template-columns: minmax(0, 14rem) auto; gap: .75rem; }
-.weather-result { margin-top: 2rem; }
-.weather-status { color: var(--muted); }
+.weather-status {
+  padding: 1.25rem 1.5rem;
+  border: 1px dashed var(--glass-edge);
+  border-radius: 1.5rem;
+  color: var(--muted);
+}
 
+/* The weather card: a sunset gradient with a soft sun in the corner. */
 .conditions-card {
-  padding: clamp(1.25rem, 5vw, 2rem);
-  border-radius: 1.125rem;
-  background: #16345b;
-  color: var(--white);
+  padding: clamp(1.4rem, 5vw, 2.25rem);
+  border-radius: 2rem;
+  background:
+    radial-gradient(circle at 95% 5%, rgb(255 248 220 / 85%), rgb(255 230 160 / 35%) 3.5rem, transparent 7rem),
+    linear-gradient(155deg, #ffd27a 0%, var(--sun) 35%, var(--coral) 75%, #e0607e 100%);
+  color: var(--dark-ink);
+  box-shadow: 0 24px 60px rgb(255 110 80 / 28%);
 }
 
-.conditions-card h2 { font-size: 1.75rem; letter-spacing: -.025em; }
-.conditions-meta, .conditions-details dt { color: #d9e8fb; }
-.conditions-meta { margin-top: .375rem; }
-.conditions-temperature { margin-top: 1.15rem; font-size: clamp(3rem, 10vw, 4rem); font-weight: 750; line-height: 1.1; letter-spacing: -.06em; }
-.conditions-summary { margin-top: .375rem; font-size: 1.25rem; font-weight: 650; }
+.conditions-card h2 { font-size: 1.85rem; font-weight: 800; }
+.conditions-meta { margin-top: .375rem; color: var(--card-ink); font-weight: 600; }
+.conditions-temperature { margin-top: 1rem; font-size: clamp(3.75rem, 12vw, 5.5rem); font-weight: 800; line-height: 1; }
 
-.conditions-details {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid #526b8b;
+.conditions-summary {
+  display: inline-block;
+  margin-top: .75rem;
+  padding: .3rem .9rem;
+  border-radius: 999px;
+  background: rgb(42 20 8 / 12%);
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
-.conditions-details dt { font-size: .875rem; }
-.conditions-details dd { margin-top: .25rem; font-size: 1.125rem; font-weight: 650; }
-.weather-credit { margin-top: .875rem; font-size: .875rem; color: var(--muted); }
+.conditions-details { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-top: 1.75rem; }
 
+.conditions-details div {
+  padding: .85rem 1rem;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 30%);
+}
+
+.conditions-details dt { color: var(--card-ink); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.conditions-details dd { margin-top: .3rem; font-size: 1.2rem; font-weight: 800; }
+.weather-credit { margin-top: 1rem; color: var(--muted); font-size: .875rem; text-align: right; }
+
+/* Tablets and phones: stack the weather page in one column. */
+@media (max-width: 760px) {
+  .weather-layout { grid-template-columns: 1fr; gap: 2rem; padding: 2.25rem 0; }
+}
+
+/* Small phones */
 @media (max-width: 420px) {
   .account { gap: .5rem; }
   .account-name { font-size: .875rem; }
-  .weather-layout { padding-block: 2rem; }
-  .conditions-details { gap: .65rem; }
-  .conditions-details dd { font-size: 1rem; }
+  .text-button { padding: .4rem .8rem; }
+  .wordmark { font-size: 1.3rem; }
+  .name-fields { grid-template-columns: 1fr; gap: 1.2rem; }
+  .conditions-details { grid-template-columns: 1fr; gap: .5rem; }
+  .conditions-details div { display: flex; justify-content: space-between; align-items: baseline; }
+  .conditions-details dd { margin-top: 0; font-size: 1.05rem; }
+  .weather-credit { text-align: left; }
 }
